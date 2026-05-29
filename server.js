@@ -1,33 +1,33 @@
 var express = require('express');
 var app = express();
 var http = require('http').Server(app);
-var path = require('path'); // Biblioteca padrão para caminhos
+var path = require('path');
 
-// Configura o Socket.io para aceitar conexões antigas via HTTP Long Polling
-var io = require('socket.io')(http, {
-  transports: ['polling'] 
-});
+// Array na memória do servidor para guardar o histórico do chat
+var historicoMensagens = [];
 
-// Caminho ultra seguro para a pasta public funcionar no Linux do Render
+app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-io.on('connection', function(socket) {
-  console.log('Um usuário conectou');
-
-  socket.on('chat message', function(msg) {
-    io.emit('chat message', msg);
-  });
-
-  socket.on('disconnect', function() {
-    console.log('Um usuário desconectou');
-  });
+// Rota para o tablet puxar as mensagens novas
+app.get('/get-messages', function(req, res) {
+  res.json(historicoMensagens);
 });
 
-// Porta dinâmica obrigatória para o Render
+// Rota para enviar mensagens usando HTTP normal
+app.post('/send-message', function(req, res) {
+  var msg = req.body.text;
+  if (msg) {
+    historicoMensagens.push(msg);
+    // Limita o histórico em 100 mensagens para não pesar o servidor
+    if (historicoMensagens.length > 100) {
+      historicoMensagens.shift();
+    }
+  }
+  res.json({ success: true });
+});
+
 var porta = process.env.PORT || 3000;
-
 http.listen(porta, '0.0.0.0', function() {
-  console.log('Servidor rodando com sucesso!');
+  console.log('Servidor de Polling rodando com sucesso!');
 });
-
-
