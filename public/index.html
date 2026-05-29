@@ -2,33 +2,113 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Meu Chat Antigo</title>
   <style>
-    body { font-family: sans-serif; margin: 0; padding: 0; background: #e5ddd5; }
-    #chat-container { width: 100%; max-width: 600px; margin: 0 auto; background: #fff; height: 100vh; position: relative; }
-    #messages { list-style-type: none; margin: 0; padding: 10px; height: 85%; overflow-y: scroll; }
-    #messages li { padding: 8px; margin-bottom: 10px; background: #f0f0f0; border-radius: 5px; width: 80%; word-wrap: break-word; }
-    #form-container { position: absolute; bottom: 0; left: 0; width: 100%; background: #eee; padding: 10px; box-sizing: border-box; }
-    #input { width: 70%; padding: 10px; float: left; border: 1px solid #ccc; font-size: 16px; }
-    #btn { width: 25%; padding: 10px; float: right; background: #075e54; color: white; border: none; font-weight: bold; font-size: 16px; }
-    .clear { clear: both; }
+    /* Estilos básicos compatíveis com navegadores antigos */
+    html, body { 
+      margin: 0; 
+      padding: 0; 
+      background: #e5ddd5; 
+      font-family: sans-serif;
+    }
+    
+    /* Container principal com margens seguras */
+    #chat-container { 
+      width: 100%; 
+      max-width: 600px; 
+      margin: 0 auto; 
+      background: #ffffff;
+      padding-bottom: 80px; /* Espaço na parte de baixo para o teclado não cobrir o botão */
+    }
+    
+    /* Lista de mensagens */
+    #messages { 
+      list-style-type: none; 
+      margin: 0; 
+      padding: 15px; 
+    }
+    
+    #messages li { 
+      padding: 10px; 
+      margin-bottom: 10px; 
+      background: #f0f0f0; 
+      border-radius: 5px; 
+      width: 85%; 
+      word-wrap: break-word;
+      font-size: 16px;
+    }
+    
+    /* Barra de digitação fixa na parte inferior da tela */
+    #form-container { 
+      position: fixed; 
+      bottom: 0; 
+      left: 0; 
+      width: 100%; 
+      background: #eeeeee; 
+      padding: 12px; 
+      border-top: 1px solid #cccccc;
+      box-sizing: border-box;
+      z-index: 9999;
+    }
+
+    /* Alinhamento clássico usando largura em porcentagem para telas pequenas */
+    .box-input {
+      width: 70%;
+      float: left;
+    }
+    
+    .box-botao {
+      width: 25%;
+      float: right;
+    }
+
+    #input { 
+      width: 100%; 
+      padding: 12px; 
+      border: 1px solid #cccccc; 
+      font-size: 16px;
+      box-sizing: border-box;
+      border-radius: 4px;
+    }
+    
+    #btn { 
+      width: 100%; 
+      padding: 12px; 
+      background: #075e54; 
+      color: white; 
+      border: none; 
+      font-weight: bold; 
+      font-size: 16px;
+      box-sizing: border-box;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    
+    .clear { 
+      clear: both; 
+    }
   </style>
 </head>
 <body>
 
   <div id="chat-container">
     <ul id="messages"></ul>
+    
     <div id="form-container">
-      <input id="input" autocomplete="off" placeholder="Digite..." />
-      <button id="btn" onclick="enviar()">Enviar</button>
+      <div class="box-input">
+        <input id="input" autocomplete="off" placeholder="Digite..." />
+      </div>
+      <div class="box-botao">
+        <button id="btn" onclick="enviar()">Enviar</button>
+      </div>
       <div class="clear"></div>
     </div>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
-    // Força o cliente a usar apenas polling, evitando o WebSocket do Android 4 que não funciona
+    // Força o uso do Long Polling exigido pelo Android 4.0
     var socket = io({
       transports: ['polling']
     });
@@ -43,11 +123,20 @@
       }
     }
 
+    // Permite enviar a mensagem pressionando 'Enter' no teclado virtual
+    input.onkeypress = function(e) {
+      if (e.keyCode === 13) {
+        enviar();
+      }
+    };
+
     socket.on('chat message', function(msg) {
       var item = document.createElement('li');
       item.innerText = msg;
       messages.appendChild(item);
-      messages.scrollTop = messages.scrollHeight; 
+      
+      // Força a tela a rolar para baixo para mostrar a nova mensagem
+      window.scrollTo(0, document.body.scrollHeight);
     });
   </script>
 </body>
