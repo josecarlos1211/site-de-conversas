@@ -5,90 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Meu Chat Antigo</title>
   <style>
-    /* Força o fundo da tela a ser o verde clássico do chat */
-    html, body { 
-      margin: 0; 
-      padding: 0; 
-      background: #e5ddd5 !important; 
-      font-family: sans-serif;
-    }
-    
-    /* Removemos o container que esticava o fundo branco para cima */
-    #chat-container { 
-      width: 100%; 
-      max-width: 600px; 
-      margin: 0 auto; 
-      padding-bottom: 90px; /* Garante que as mensagens não sumam atrás do botão */
-    }
-    
-    /* Lista de mensagens começa de forma normal e limpa */
-    #messages { 
-      list-style-type: none; 
-      margin: 0; 
-      padding: 15px; 
-    }
-    
-    /* Balão de mensagem amigável para telas antigas */
-    #messages li { 
-      padding: 10px 14px; 
-      margin-bottom: 12px; 
-      background: #ffffff; 
-      border-radius: 7px; 
-      width: fit-content;
-      max-width: 85%; 
-      word-wrap: break-word;
-      font-size: 16px;
-      box-shadow: 0 1px 1px rgba(0,0,0,0.1);
-    }
-    
-    /* Barra de digitação fixa firmemente na parte inferior */
-    #form-container { 
-      position: fixed; 
-      bottom: 0; 
-      left: 0; 
-      width: 100%; 
-      background: #eeeeee; 
-      padding: 12px; 
-      border-top: 1px solid #cccccc;
-      box-sizing: border-box;
-      z-index: 9999;
-    }
-
-    .box-input {
-      width: 70%;
-      float: left;
-    }
-    
-    .box-botao {
-      width: 25%;
-      float: right;
-    }
-
-    #input { 
-      width: 100%; 
-      padding: 12px; 
-      border: 1px solid #cccccc; 
-      font-size: 16px;
-      box-sizing: border-box;
-      border-radius: 4px;
-    }
-    
-    #btn { 
-      width: 100%; 
-      padding: 12px; 
-      background: #075e54; 
-      color: white; 
-      border: none; 
-      font-weight: bold; 
-      font-size: 16px;
-      box-sizing: border-box;
-      border-radius: 4px;
-      cursor: pointer;
-    }
-    
-    .clear { 
-      clear: both; 
-    }
+    html, body { margin: 0; padding: 0; background: #e5ddd5 !important; font-family: sans-serif; }
+    #chat-container { width: 100%; max-width: 600px; margin: 0 auto; padding-bottom: 90px; }
+    #messages { list-style-type: none; margin: 0; padding: 15px; }
+    #messages li { padding: 10px 14px; margin-bottom: 12px; background: #ffffff; border-radius: 7px; width: fit-content; max-width: 85%; word-wrap: break-word; font-size: 16px; box-shadow: 0 1px 1px rgba(0,0,0,0.1); }
+    #form-container { position: fixed; bottom: 0; left: 0; width: 100%; background: #eeeeee; padding: 12px; border-top: 1px solid #cccccc; box-sizing: border-box; z-index: 9999; }
+    .box-input { width: 70%; float: left; }
+    .box-botao { width: 25%; float: right; }
+    #input { width: 100%; padding: 12px; border: 1px solid #cccccc; font-size: 16px; box-sizing: border-box; border-radius: 4px; }
+    #btn { width: 100%; padding: 12px; background: #075e54; color: white; border: none; font-weight: bold; font-size: 16px; box-sizing: border-box; border-radius: 4px; cursor: pointer; }
+    .clear { clear: both; }
   </style>
 </head>
 <body>
@@ -107,46 +33,59 @@
     </div>
   </div>
 
-  <script src="/socket.io/socket.io.js"></script>
   <script>
-    // Correção do Problema 1: Forçamos JSONP Polling e upgrade falso para estabilizar navegadores antigos no Render
-    var socket = io({
-      transports: ['polling'],
-      upgrade: false,
-      rememberUpgrade: false
-    });
-
     var input = document.getElementById('input');
-    var messages = document.getElementById('messages');
+    var messagesContainer = document.getElementById('messages');
+    var totalMensagensLocal = 0;
 
+    // Função antiga (AJAX) para enviar mensagem via POST tradicional
     function enviar() {
-      if (input.value) {
-        socket.emit('chat message', input.value);
-        input.value = '';
-      }
+      var texto = input.value;
+      if (!texto) return;
+
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', '/send-message', true);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.send(JSON.stringify({ text: texto }));
+      
+      input.value = '';
     }
 
     input.onkeypress = function(e) {
-      if (e.keyCode === 13) {
-        enviar();
-      }
+      if (e.keyCode === 13) enviar();
     };
 
-    socket.on('chat message', function(msg) {
-      var item = document.createElement('li');
-      item.innerText = msg;
-      messages.appendChild(item);
-      
-      // Move a página para baixo de forma compatível
-      window.scrollTo(0, document.body.scrollHeight || document.documentElement.scrollHeight);
-    });
+    // A MÁGICA DA SUA IDEIA: Função que atualiza as mensagens a cada 2 segundos
+    function buscarMensagens() {
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', '/get-messages', true);
+      xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4 && xhr.status === 200) {
+          var lista = JSON.parse(xhr.responseText);
+          
+          // Se o servidor tiver mais mensagens do que o tablet exibe, atualiza a tela
+          if (lista.length !== totalMensagensLocal) {
+            messagesContainer.innerHTML = ''; // Limpa a tela antes de redesenhar
+            
+            for (var i = 0; i < lista.length; i++) {
+              var item = document.createElement('li');
+              item.innerText = lista[i];
+              messagesContainer.appendChild(item);
+            }
+            
+            totalMensagensLocal = lista.length;
+            window.scrollTo(0, document.body.scrollHeight || document.documentElement.scrollHeight);
+          }
+        }
+      };
+      xhr.send();
+    }
 
-    // SISTEMA DE SEGURANÇA FORÇADO: Caso a conexão caia no Android antigo, ele força a atualização a cada 3 segundos
-    setInterval(function() {
-      if(socket.disconnected) {
-        socket.connect();
-      }
-    }, 3000);
+    // Executa a busca assim que abre a página
+    buscarMensagens();
+
+    // Fica repetindo a busca a cada 2000 milissegundos (2 segundos) automaticamente
+    setInterval(buscarMensagens, 2000);
   </script>
 </body>
 </html>
