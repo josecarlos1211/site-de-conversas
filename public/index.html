@@ -5,41 +5,43 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Meu Chat Antigo</title>
   <style>
-    /* Estilos básicos compatíveis com navegadores antigos */
+    /* Força o fundo da tela a ser o verde clássico do chat */
     html, body { 
       margin: 0; 
       padding: 0; 
-      background: #e5ddd5; 
+      background: #e5ddd5 !important; 
       font-family: sans-serif;
     }
     
-    /* Container principal com margens seguras */
+    /* Removemos o container que esticava o fundo branco para cima */
     #chat-container { 
       width: 100%; 
       max-width: 600px; 
       margin: 0 auto; 
-      background: #ffffff;
-      padding-bottom: 80px; /* Espaço na parte de baixo para o teclado não cobrir o botão */
+      padding-bottom: 90px; /* Garante que as mensagens não sumam atrás do botão */
     }
     
-    /* Lista de mensagens */
+    /* Lista de mensagens começa de forma normal e limpa */
     #messages { 
       list-style-type: none; 
       margin: 0; 
       padding: 15px; 
     }
     
+    /* Balão de mensagem amigável para telas antigas */
     #messages li { 
-      padding: 10px; 
-      margin-bottom: 10px; 
-      background: #f0f0f0; 
-      border-radius: 5px; 
-      width: 85%; 
+      padding: 10px 14px; 
+      margin-bottom: 12px; 
+      background: #ffffff; 
+      border-radius: 7px; 
+      width: fit-content;
+      max-width: 85%; 
       word-wrap: break-word;
       font-size: 16px;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.1);
     }
     
-    /* Barra de digitação fixa na parte inferior da tela */
+    /* Barra de digitação fixa firmemente na parte inferior */
     #form-container { 
       position: fixed; 
       bottom: 0; 
@@ -52,7 +54,6 @@
       z-index: 9999;
     }
 
-    /* Alinhamento clássico usando largura em porcentagem para telas pequenas */
     .box-input {
       width: 70%;
       float: left;
@@ -108,9 +109,11 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
-    // Força o uso do Long Polling exigido pelo Android 4.0
+    // Correção do Problema 1: Forçamos JSONP Polling e upgrade falso para estabilizar navegadores antigos no Render
     var socket = io({
-      transports: ['polling']
+      transports: ['polling'],
+      upgrade: false,
+      rememberUpgrade: false
     });
 
     var input = document.getElementById('input');
@@ -123,7 +126,6 @@
       }
     }
 
-    // Permite enviar a mensagem pressionando 'Enter' no teclado virtual
     input.onkeypress = function(e) {
       if (e.keyCode === 13) {
         enviar();
@@ -135,9 +137,16 @@
       item.innerText = msg;
       messages.appendChild(item);
       
-      // Força a tela a rolar para baixo para mostrar a nova mensagem
-      window.scrollTo(0, document.body.scrollHeight);
+      // Move a página para baixo de forma compatível
+      window.scrollTo(0, document.body.scrollHeight || document.documentElement.scrollHeight);
     });
+
+    // SISTEMA DE SEGURANÇA FORÇADO: Caso a conexão caia no Android antigo, ele força a atualização a cada 3 segundos
+    setInterval(function() {
+      if(socket.disconnected) {
+        socket.connect();
+      }
+    }, 3000);
   </script>
 </body>
 </html>
