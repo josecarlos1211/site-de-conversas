@@ -3,31 +3,40 @@ var app = express();
 var http = require('http').Server(app);
 var path = require('path');
 
-// Array na memória do servidor para guardar o histórico do chat
+// ATENÇÃO: Adicionamos suporte completo para leitura de dados de texto e JSON
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Histórico temporário na memória do servidor
 var historicoMensagens = [];
 
-app.use(express.json());
+// Envia os arquivos da pasta public
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Rota para o tablet puxar as mensagens novas
+// Rota onde o tablet busca as mensagens novas (GET)
 app.get('/get-messages', function(req, res) {
-  res.json(historicoMensagens);
+  res.setHeader('Content-Type', 'application/json');
+  res.send(JSON.stringify(historicoMensagens));
 });
 
-// Rota para enviar mensagens usando HTTP normal
+// Rota onde o computador e o tablet salvam as mensagens (POST)
 app.post('/send-message', function(req, res) {
   var msg = req.body.text;
+  
   if (msg) {
     historicoMensagens.push(msg);
-    // Limita o histórico em 100 mensagens para não pesar o servidor
-    if (historicoMensagens.length > 100) {
+    // Guarda apenas as últimas 50 mensagens para não travar o tablet
+    if (historicoMensagens.length > 50) {
       historicoMensagens.shift();
     }
   }
-  res.json({ success: true });
+  
+  res.setHeader('Content-Type', 'application/json');
+  res.send(JSON.stringify({ success: true }));
 });
 
+// Configuração da porta dinâmica exigida pelo Render
 var porta = process.env.PORT || 3000;
 http.listen(porta, '0.0.0.0', function() {
-  console.log('Servidor de Polling rodando com sucesso!');
+  console.log('Servidor corrigido rodando com sucesso!');
 });
